@@ -5,6 +5,10 @@ import data from './data.json';
 const videoList = document.getElementById('video-list');
 
 window.addEventListener('DOMContentLoaded', () => {
+	let isPlaying = false;
+
+	const videos: HTMLVideoElement[] = [];
+
 	data.forEach(item => {
 		let rafID: number;
 
@@ -33,24 +37,40 @@ window.addEventListener('DOMContentLoaded', () => {
 		hoverVideo.classList.add('hover-video');
 		li.appendChild(hoverVideo);
 
-
 		idleVideo.addEventListener('ended', () => {
-			console.log('ended');
-
 			cancelAnimationFrame(rafID);
 		});
 
-		idleVideo.addEventListener('mouseenter', () => {
-			idleVideo.play();
+		idleVideo.addEventListener('play', () => {
+			isPlaying = true;
 			hoverVideo.classList.add('active');
+
 			updateSync(idleVideo, hoverVideo);
+		});
+
+		idleVideo.addEventListener('mouseenter', () => {
+			idleVideo.loop = true;
+			hoverVideo.loop = true;
+
+			if (!idleVideo.paused) {
+				isPlaying = true;
+				hoverVideo.classList.add('active');
+				updateSync(idleVideo, hoverVideo);
+				return;
+			}
+
+			idleVideo.play();
 		});
 
 		idleVideo.addEventListener('mouseleave', () => {
 			hoverVideo.classList.remove('active');
+			idleVideo.loop = false;
+			hoverVideo.loop = false;
 		});
 
 		videoList?.appendChild(li);
+
+		videos.push(idleVideo);
 	});
 });
 
