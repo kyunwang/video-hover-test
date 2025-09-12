@@ -7,7 +7,8 @@ const videoList = document.getElementById('video-list');
 window.addEventListener('DOMContentLoaded', () => {
 	const STATE = {
 		_videos: [] as HTMLVideoElement[],
-		_activeVideo: null as HTMLVideoElement | null, // Active idle loop video
+		_activeTimerVideo: null as HTMLVideoElement | null, // Active idle loop video
+		_activeUserVideo: null as HTMLVideoElement | null, // Active video being hovered
 		_isUserActive: false,
 		_timeoutID: null as number | null,
 	};
@@ -19,7 +20,7 @@ window.addEventListener('DOMContentLoaded', () => {
 		const updateSync = (videoA: HTMLVideoElement, videoB: HTMLVideoElement) => {
 			rafID = requestAnimationFrame(() => updateSync(videoA, videoB));
 
-			if (videoB.readyState === 4) {
+			if (videoB.readyState === 4 && (videoA === STATE._activeUserVideo || videoA === STATE._activeTimerVideo)) {
 				videoB.currentTime = videoA.currentTime;
 			}
 		};
@@ -57,7 +58,7 @@ window.addEventListener('DOMContentLoaded', () => {
 			cancelAnimationFrame(rafID);
 			hoverVideo.classList.remove('active');
 
-			if (STATE._activeVideo === idleVideo && !STATE._isUserActive) {
+			if (STATE._activeTimerVideo === idleVideo && !STATE._isUserActive) {
 				intermittentPlay();
 			}
 		});
@@ -68,9 +69,11 @@ window.addEventListener('DOMContentLoaded', () => {
 			hoverVideo.loop = true;
 
 			STATE._isUserActive = true;
+			STATE._activeUserVideo = idleVideo;
 
 			if (!idleVideo.paused) {
 				// STATE._isPlaying = true;
+				cancelAnimationFrame(rafID);
 				hoverVideo.classList.add('active');
 				updateSync(idleVideo, hoverVideo);
 				return;
@@ -85,6 +88,8 @@ window.addEventListener('DOMContentLoaded', () => {
 			hoverVideo.loop = false;
 
 			STATE._isUserActive = false;
+
+			STATE._activeUserVideo = null;
 		});
 
 		// Add to DOM once all events are attached
@@ -101,11 +106,11 @@ window.addEventListener('DOMContentLoaded', () => {
 		const randomVideo = STATE._videos[Math.floor(Math.random() * STATE._videos.length)];
 
 		// Prevent the same video from being played twice in a row
-		if (STATE._activeVideo === randomVideo) {
+		if (STATE._activeTimerVideo === randomVideo) {
 			return intermittentPlay();
 		}
 
-		STATE._activeVideo = randomVideo;
+		STATE._activeTimerVideo = randomVideo;
 
 		STATE._timeoutID = setTimeout(() => {
 			randomVideo.play();
